@@ -168,7 +168,7 @@ function resetGame() {
   mario.drawW = MARIO_DEFAULTS.drawW; mario.drawH = MARIO_DEFAULTS.drawH;
   mario.size = MARIO_DEFAULTS.size; mario.speed = MARIO_DEFAULTS.speed;
 
-  questionBlocks.forEach(b => { b.used = false; b.bounceOffset = 0; b.bounceV = 0; });
+  loadScene(0);
   fireballs.length = 0;
   powerBanner = null;
   activePlayer = peach;
@@ -200,6 +200,7 @@ function updateFireballs() {
 }
 
 function updateCharacter(p) {
+  if (sceneTransition.timer > 0) return;
   const active = p === activePlayer;
 
   if (active) {
@@ -262,7 +263,12 @@ function updateCharacter(p) {
     if (p.kickTimer <= 0) p.kicking = false;
   }
 
-  p.x = Math.max(p.drawW / 2, Math.min(canvas.width - p.drawW / 2, p.x));
+  if (p === activePlayer) {
+    if (p.x > canvas.width + p.drawW)  triggerSceneTransition(1);
+    else if (p.x < -p.drawW)           triggerSceneTransition(-1);
+  } else {
+    p.x = Math.max(p.drawW / 2, Math.min(canvas.width - p.drawW / 2, p.x));
+  }
 }
 
 function update() {

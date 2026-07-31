@@ -5,6 +5,7 @@ function loop() {
   update();
   updateClouds();
   updateBlocks();
+  updateScene();
   updateCreatures();
   updatePowers();
   updateFireballs();

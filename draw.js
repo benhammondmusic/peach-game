@@ -148,27 +148,114 @@ function drawCloud(x, y, s) {
   ctx.fill();
 }
 
-const trees = [
-  { x: 60,   h: 90,  s: 1.0  },
-  { x: 200,  h: 70,  s: 0.8  },
-  { x: 380,  h: 110, s: 1.2  },
-  { x: 680,  h: 85,  s: 0.95 },
-  { x: 870,  h: 100, s: 1.1  },
-  { x: 1050, h: 75,  s: 0.85 },
-  { x: 1160, h: 95,  s: 1.0  },
+const SCENES = [
+  {
+    skyColor: '#5b8dd9', groundColor: '#5d8a3c', dirtColor: '#8b5e3c',
+    trees: [
+      { x: 60,   h: 90,  s: 1.0  }, { x: 200,  h: 70,  s: 0.8  },
+      { x: 380,  h: 110, s: 1.2  }, { x: 680,  h: 85,  s: 0.95 },
+      { x: 870,  h: 100, s: 1.1  }, { x: 1050, h: 75,  s: 0.85 },
+      { x: 1160, h: 95,  s: 1.0  },
+    ],
+    blocks: [
+      { x: 160,  y: 490 }, { x: 310,  y: 460 }, { x: 470,  y: 490 },
+      { x: 600,  y: 455 }, { x: 730,  y: 490 }, { x: 870,  y: 470 },
+      { x: 1000, y: 490 }, { x: 1100, y: 465 }, { x: 540,  y: 400 },
+    ],
+  },
+  {
+    skyColor: '#e07030', groundColor: '#5d7a30', dirtColor: '#704020',
+    trees: [
+      { x: 100,  h: 120, s: 1.3 }, { x: 350,  h: 60,  s: 0.7 },
+      { x: 550,  h: 100, s: 1.1 }, { x: 800,  h: 130, s: 1.4 },
+      { x: 1050, h: 80,  s: 0.9 },
+    ],
+    blocks: [
+      { x: 200,  y: 500 }, { x: 360,  y: 470 }, { x: 360,  y: 424 },
+      { x: 500,  y: 490 }, { x: 660,  y: 450 }, { x: 800,  y: 480 },
+      { x: 960,  y: 455 }, { x: 1060, y: 480 },
+    ],
+  },
+  {
+    skyColor: '#0d0d2f', groundColor: '#2a4020', dirtColor: '#2a1a0f',
+    trees: [
+      { x: 80,   h: 100, s: 1.1  }, { x: 250,  h: 80,  s: 0.9  },
+      { x: 450,  h: 120, s: 1.3  }, { x: 650,  h: 90,  s: 1.0  },
+      { x: 850,  h: 110, s: 1.2  }, { x: 1100, h: 75,  s: 0.85 },
+    ],
+    blocks: [
+      { x: 130,  y: 510 }, { x: 270,  y: 475 }, { x: 410,  y: 500 },
+      { x: 550,  y: 445 }, { x: 550,  y: 399 }, { x: 690,  y: 475 },
+      { x: 830,  y: 455 }, { x: 970,  y: 490 }, { x: 1110, y: 465 },
+    ],
+  },
+  {
+    skyColor: '#3aaa60', groundColor: '#3a9a28', dirtColor: '#4a3015',
+    trees: [
+      { x: 50,   h: 140, s: 1.5 }, { x: 230,  h: 110, s: 1.2 },
+      { x: 420,  h: 150, s: 1.6 }, { x: 620,  h: 100, s: 1.1 },
+      { x: 800,  h: 160, s: 1.7 }, { x: 1000, h: 120, s: 1.3 },
+      { x: 1150, h: 140, s: 1.5 },
+    ],
+    blocks: [
+      { x: 180,  y: 490 }, { x: 330,  y: 460 }, { x: 470,  y: 490 },
+      { x: 470,  y: 444 }, { x: 470,  y: 398 }, { x: 700,  y: 480 },
+      { x: 860,  y: 450 }, { x: 860,  y: 404 }, { x: 1010, y: 480 },
+    ],
+  },
+  {
+    skyColor: '#cc3300', groundColor: '#b87020', dirtColor: '#8b3000',
+    trees: [
+      { x: 180,  h: 50,  s: 0.6  }, { x: 440,  h: 45,  s: 0.55 },
+      { x: 720,  h: 55,  s: 0.65 }, { x: 980,  h: 48,  s: 0.58 },
+    ],
+    blocks: [
+      { x: 120,  y: 480 }, { x: 240,  y: 480 }, { x: 360,  y: 480 },
+      { x: 480,  y: 480 }, { x: 600,  y: 480 }, { x: 720,  y: 480 },
+      { x: 840,  y: 480 }, { x: 960,  y: 480 }, { x: 1080, y: 480 },
+    ],
+  },
 ];
 
-const questionBlocks = [
-  { x: 160,  y: 490, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 310,  y: 460, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 470,  y: 490, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 600,  y: 455, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 730,  y: 490, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 870,  y: 470, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 1000, y: 490, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 1100, y: 465, used: false, bounceOffset: 0, bounceV: 0 },
-  { x: 540,  y: 400, used: false, bounceOffset: 0, bounceV: 0 },
-];
+let currentSceneIndex = 0;
+let sceneTransition = { timer: 0, dir: 0 };
+
+function makeBlocks(defs) {
+  return defs.map(d => ({ x: d.x, y: d.y, used: false, bounceOffset: 0, bounceV: 0 }));
+}
+
+function loadScene(idx) {
+  currentSceneIndex = idx;
+  const s = SCENES[idx];
+  trees = s.trees;
+  questionBlocks = makeBlocks(s.blocks);
+}
+
+function triggerSceneTransition(dir) {
+  if (sceneTransition.timer > 0) return;
+  sceneTransition.timer = 30;
+  sceneTransition.dir = dir;
+}
+
+function updateScene() {
+  if (sceneTransition.timer <= 0) return;
+  sceneTransition.timer--;
+  if (sceneTransition.timer === 15) {
+    const next = (currentSceneIndex + sceneTransition.dir + SCENES.length) % SCENES.length;
+    loadScene(next);
+    const entry = sceneTransition.dir > 0 ? 120 : canvas.width - 120;
+    [peach, mario].forEach(ch => {
+      ch.x = entry;
+      ch.y = GROUND - ch.drawH / 2;
+      ch.vy = 0;
+      ch.jumping = false;
+      ch.doubleJumped = false;
+    });
+  }
+}
+
+let trees = SCENES[0].trees;
+let questionBlocks = makeBlocks(SCENES[0].blocks);
 
 function updateBlocks() {
   questionBlocks.forEach(b => {
@@ -338,14 +425,24 @@ function drawHUD() {
 }
 
 function drawGround() {
-  ctx.fillStyle = '#5b8dd9';
+  const scene = SCENES[currentSceneIndex];
+  ctx.fillStyle = scene.skyColor;
   ctx.fillRect(0, 0, canvas.width, GROUND);
+
+  if (currentSceneIndex === 2) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    [[80,40],[150,120],[250,60],[380,30],[420,100],[500,70],[620,45],
+     [700,110],[780,35],[900,85],[1000,55],[1100,95],[1150,30],
+     [200,150],[600,130],[320,80],[850,60],[1050,140]].forEach(([sx,sy]) => {
+      ctx.beginPath(); ctx.arc(sx, sy, 1.5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
 
   clouds.forEach(c => drawCloud(c.x, c.y, c.s));
 
-  ctx.fillStyle = '#5d8a3c';
+  ctx.fillStyle = scene.groundColor;
   ctx.fillRect(0, GROUND, canvas.width, 12);
-  ctx.fillStyle = '#8b5e3c';
+  ctx.fillStyle = scene.dirtColor;
   ctx.fillRect(0, GROUND + 12, canvas.width, canvas.height - GROUND - 12);
 }
 
@@ -361,6 +458,27 @@ function draw() {
   drawResetButton();
   drawPowerBanner();
   drawHUD();
+
+  // Scene label
+  const label = `WORLD 1-${currentSceneIndex + 1}`;
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillText(label, canvas.width - 9, 19);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(label, canvas.width - 10, 18);
+  ctx.textAlign = 'left';
+
+  // Scene transition flash
+  if (sceneTransition.timer > 0) {
+    const t = sceneTransition.timer;
+    const alpha = t > 15 ? (30 - t) / 15 : t / 15;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
 
   if (peach.flying) {
     ctx.fillStyle = 'rgba(255,255,100,0.85)';
