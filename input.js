@@ -28,10 +28,6 @@ document.addEventListener('keydown', e => {
     }
   }
 
-  if (e.key === 'e' || e.key === 'E') {
-    if (activePlayer.pendingPower) activatePower(activePlayer);
-  }
-
   if (e.key === 'f' || e.key === 'F') {
     peach.flying = !peach.flying;
     mario.flying = !mario.flying;
@@ -52,3 +48,18 @@ document.addEventListener('keydown', e => {
 });
 
 document.addEventListener('keyup', e => keys[e.key] = false);
+
+document.addEventListener('DOMContentLoaded', () => {
+  const canvas = document.getElementById('canvas');
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const cx = (e.clientX - rect.left) * scaleX;
+    const cy = (e.clientY - rect.top)  * scaleY;
+    if (cx >= RESET_BTN.x - RESET_BTN.w / 2 && cx <= RESET_BTN.x + RESET_BTN.w / 2 &&
+        cy >= RESET_BTN.y - RESET_BTN.h / 2 && cy <= RESET_BTN.y + RESET_BTN.h / 2) {
+      resetGame();
+    }
+  });
+});

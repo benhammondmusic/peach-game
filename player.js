@@ -21,9 +21,12 @@ const POWER_COLORS = {
   ghost:    '#aaaaff',
 };
 
+const PEACH_DEFAULTS = { x: 300, y: GROUND - 40, drawW: 80, drawH: 80, size: 40, speed: 6 };
+const MARIO_DEFAULTS = { x: 700, y: GROUND - 46, drawW: 80, drawH: 92, size: 40, speed: 6 };
+
 const peach = {
-  x: 300,
-  y: GROUND - 40,
+  x: PEACH_DEFAULTS.x,
+  y: PEACH_DEFAULTS.y,
   size: 40,
   drawW: 80,
   drawH: 80,
@@ -41,15 +44,14 @@ const peach = {
   kicking: false,
   kickTimer: 0,
   flying: false,
-  pendingPower: null,
   currentPower: null,
   powerActive: false,
   powerTimer: 0,
 };
 
 const mario = {
-  x: 700,
-  y: GROUND - 46,
+  x: MARIO_DEFAULTS.x,
+  y: MARIO_DEFAULTS.y,
   size: 40,
   drawW: 80,
   drawH: 92,
@@ -67,7 +69,6 @@ const mario = {
   kicking: false,
   kickTimer: 0,
   flying: false,
-  pendingPower: null,
   currentPower: null,
   powerActive: false,
   powerTimer: 0,
@@ -111,14 +112,13 @@ function shootFireballs(p) {
   });
 }
 
-function activatePower(p) {
-  const power = p.pendingPower;
-  p.pendingPower = null;
-
+function activatePower(p, power) {
   if (power === 'fireball') {
     shootFireballs(p);
     return;
   }
+
+  if (p.powerActive) expirePower(p);
 
   p.currentPower = power;
   p.powerActive = true;
@@ -144,6 +144,34 @@ function expirePower(p) {
   if (power === 'speed' || power === 'tiny') p.speed = p._origSpeed;
   p.powerActive = false;
   p.currentPower = null;
+}
+
+function resetGame() {
+  [peach, mario].forEach(p => {
+    if (p.powerActive) expirePower(p);
+    p.vy = 0;
+    p.jumping = false;
+    p.doubleJumped = false;
+    p.kicking = false;
+    p.kickTimer = 0;
+    p.talking = false;
+    p.flying = false;
+    p.powerActive = false;
+    p.currentPower = null;
+    p.powerTimer = 0;
+    p.rotation = 0;
+  });
+  peach.x = PEACH_DEFAULTS.x; peach.y = PEACH_DEFAULTS.y;
+  peach.drawW = PEACH_DEFAULTS.drawW; peach.drawH = PEACH_DEFAULTS.drawH;
+  peach.size = PEACH_DEFAULTS.size; peach.speed = PEACH_DEFAULTS.speed;
+  mario.x = MARIO_DEFAULTS.x; mario.y = MARIO_DEFAULTS.y;
+  mario.drawW = MARIO_DEFAULTS.drawW; mario.drawH = MARIO_DEFAULTS.drawH;
+  mario.size = MARIO_DEFAULTS.size; mario.speed = MARIO_DEFAULTS.speed;
+
+  questionBlocks.forEach(b => { b.used = false; b.bounceOffset = 0; b.bounceV = 0; });
+  fireballs.length = 0;
+  powerBanner = null;
+  activePlayer = peach;
 }
 
 function updatePowers() {
@@ -221,7 +249,7 @@ function updateCharacter(p) {
           b.bounceV = -6;
           p.vy = 5;
           const power = POWERS[Math.floor(Math.random() * POWERS.length)];
-          p.pendingPower = power;
+          activatePower(p, power);
           showPowerBanner(p, power);
           break;
         }

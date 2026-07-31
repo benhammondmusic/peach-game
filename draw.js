@@ -261,15 +261,51 @@ function drawFireballs() {
   });
 }
 
+const RESET_BTN = { x: 1090, y: 758, w: 130, h: 36 };
+
+function drawResetButton() {
+  const { x, y, w, h } = RESET_BTN;
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2 + 2, y - h / 2 + 2, w, h, 8);
+  ctx.fill();
+
+  ctx.fillStyle = '#bb1a00';
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+  ctx.fill();
+
+  ctx.fillStyle = '#e03318';
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2 + 2, y - h / 2 + 2, w - 4, h / 2 - 2, [6, 6, 0, 0]);
+  ctx.fill();
+
+  ctx.strokeStyle = '#7a0f00';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x - w / 2, y - h / 2, w, h, 8);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 15px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 4;
+  ctx.fillText('RESET', x, y + 1);
+  ctx.restore();
+}
+
 function drawPowerBanner() {
   if (!powerBanner) return;
   const alpha = Math.min(1, powerBanner.timer / 40);
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  // dark backdrop strip
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, canvas.height / 2 - 90, canvas.width, 100);
+  ctx.fillRect(0, canvas.height / 2 - 80, canvas.width, 76);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -278,34 +314,19 @@ function drawPowerBanner() {
   ctx.fillStyle = powerBanner.color;
   ctx.shadowColor = '#000';
   ctx.shadowBlur = 12;
-  ctx.fillText(`${powerBanner.who} GOT: ${powerBanner.power}!`, canvas.width / 2, canvas.height / 2 - 52);
-
-  ctx.font = 'bold 20px monospace';
-  ctx.fillStyle = '#fff';
-  ctx.shadowBlur = 6;
-  ctx.fillText('Press  E  to activate!', canvas.width / 2, canvas.height / 2 - 14);
+  ctx.fillText(`${powerBanner.who} GOT: ${powerBanner.power}!`, canvas.width / 2, canvas.height / 2 - 42);
 
   ctx.restore();
 }
 
 function drawHUD() {
   [peach, mario].forEach((p, i) => {
+    if (!p.powerActive) return;
     const label = p === peach ? 'PEACH' : 'MARIO';
+    const secs  = Math.ceil(p.powerTimer / 60);
+    const text  = `${label}: [${POWER_NAMES[p.currentPower]}] ${secs}s`;
+    const color = POWER_COLORS[p.currentPower];
     const yBase = 28 + i * 30;
-
-    let text = null;
-    let color = '#fff';
-
-    if (p.powerActive) {
-      const secs = Math.ceil(p.powerTimer / 60);
-      text = `${label}: [${POWER_NAMES[p.currentPower]}] ${secs}s`;
-      color = POWER_COLORS[p.currentPower];
-    } else if (p.pendingPower) {
-      text = `${label}: ${POWER_NAMES[p.pendingPower]} ready! (E)`;
-      color = POWER_COLORS[p.pendingPower];
-    }
-
-    if (!text) return;
 
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'left';
@@ -331,12 +352,13 @@ function drawGround() {
 function draw() {
   drawGround();
 
-  questionBlocks.forEach(b => drawQuestionBlock(b.x, b.y + b.bounceOffset, b.used));
   trees.forEach(t => drawTree(t.x, t.h, t.s));
+  questionBlocks.forEach(b => drawQuestionBlock(b.x, b.y + b.bounceOffset, b.used));
   drawCreatures();
   drawFireballs();
   drawCharacter(peach, peachSprite);
   drawCharacter(mario, marioSprite);
+  drawResetButton();
   drawPowerBanner();
   drawHUD();
 
