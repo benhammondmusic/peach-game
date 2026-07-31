@@ -37,7 +37,6 @@ function drawKick(p) {
   ctx.save();
   ctx.translate(p.x, p.y + 10);
 
-  // thigh
   ctx.save();
   ctx.rotate(dir * angle);
   ctx.fillStyle = p.legColor;
@@ -46,7 +45,6 @@ function drawKick(p) {
   ctx.fill();
   ctx.restore();
 
-  // lower leg
   const kneeX = dir * Math.cos(angle) * 24;
   const kneeY = Math.sin(angle) * 24;
   ctx.save();
@@ -57,12 +55,10 @@ function drawKick(p) {
   ctx.roundRect(dir > 0 ? 0 : -22, -5, 22, 10, 4);
   ctx.fill();
 
-  // boot
   ctx.fillStyle = p.bootColor;
   ctx.beginPath();
   ctx.roundRect(dir > 0 ? 18 : -34, -4, 18, 12, 4);
   ctx.fill();
-  // boot toe bump
   ctx.beginPath();
   ctx.ellipse(dir > 0 ? 38 : -26, 4, 8, 6, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -86,7 +82,39 @@ function drawCharacter(p, spriteImg) {
   if (p.kicking) drawKick(p);
   if (p === activePlayer) drawActiveIndicator(p);
 
+  // star power glow
+  if (p.powerActive && p.currentPower === 'star') {
+    const hue = (Date.now() / 6) % 360;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.shadowColor = `hsl(${hue},100%,60%)`;
+    ctx.shadowBlur = 28;
+    ctx.fillStyle = `hsla(${hue},100%,60%,0.25)`;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, p.drawW / 2 + 12, p.drawH / 2 + 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // speed lines
+  if (p.powerActive && p.currentPower === 'speed' && (keys['ArrowLeft'] || keys['ArrowRight'])) {
+    const dir = p.facingLeft ? 1 : -1;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,200,255,0.55)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const ly = p.y - p.drawH / 2 + 10 + i * (p.drawH / 5);
+      ctx.beginPath();
+      ctx.moveTo(p.x + dir * (p.drawW / 2 + 4), ly);
+      ctx.lineTo(p.x + dir * (p.drawW / 2 + 20 + i * 10), ly);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   ctx.save();
+  if (p.powerActive && p.currentPower === 'ghost') ctx.globalAlpha = 0.38;
   ctx.translate(p.x, p.y);
   if (p.jumping) ctx.rotate(p.rotation);
   if (p.facingLeft) ctx.scale(-1, 1);
@@ -95,10 +123,13 @@ function drawCharacter(p, spriteImg) {
 }
 
 const clouds = [
-  { x: 80,  y: 60,  s: 1.0, speed: 0.3 },
-  { x: 230, y: 40,  s: 1.3, speed: 0.2 },
-  { x: 420, y: 70,  s: 0.8, speed: 0.4 },
-  { x: 540, y: 45,  s: 1.1, speed: 0.25 },
+  { x: 80,   y: 80,  s: 1.0, speed: 0.3  },
+  { x: 280,  y: 55,  s: 1.3, speed: 0.2  },
+  { x: 500,  y: 90,  s: 0.8, speed: 0.4  },
+  { x: 700,  y: 60,  s: 1.1, speed: 0.25 },
+  { x: 900,  y: 85,  s: 0.9, speed: 0.35 },
+  { x: 1100, y: 50,  s: 1.2, speed: 0.22 },
+  { x: 1350, y: 70,  s: 1.0, speed: 0.3  },
 ];
 
 function updateClouds() {
@@ -118,18 +149,77 @@ function drawCloud(x, y, s) {
 }
 
 const trees = [
-  { x: 60,  h: 90, s: 1.0 },
-  { x: 160, h: 70, s: 0.8 },
-  { x: 480, h: 100, s: 1.1 },
-  { x: 560, h: 75, s: 0.85 },
+  { x: 60,   h: 90,  s: 1.0  },
+  { x: 200,  h: 70,  s: 0.8  },
+  { x: 380,  h: 110, s: 1.2  },
+  { x: 680,  h: 85,  s: 0.95 },
+  { x: 870,  h: 100, s: 1.1  },
+  { x: 1050, h: 75,  s: 0.85 },
+  { x: 1160, h: 95,  s: 1.0  },
 ];
 
+const questionBlocks = [
+  { x: 160,  y: 490, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 310,  y: 460, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 470,  y: 490, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 600,  y: 455, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 730,  y: 490, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 870,  y: 470, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 1000, y: 490, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 1100, y: 465, used: false, bounceOffset: 0, bounceV: 0 },
+  { x: 540,  y: 400, used: false, bounceOffset: 0, bounceV: 0 },
+];
+
+function updateBlocks() {
+  questionBlocks.forEach(b => {
+    if (b.bounceV !== 0 || b.bounceOffset !== 0) {
+      b.bounceOffset += b.bounceV;
+      b.bounceV += 0.7;
+      if (b.bounceOffset >= 0) { b.bounceOffset = 0; b.bounceV = 0; }
+    }
+  });
+}
+
+function drawQuestionBlock(x, y, used) {
+  const size = 36;
+
+  if (used) {
+    ctx.fillStyle = '#7a6040';
+    ctx.fillRect(x - size / 2, y - size / 2, size, size);
+    ctx.fillStyle = '#5a4530';
+    ctx.fillRect(x - size / 2 + 4, y - size / 2 + 4, size - 8, size - 8);
+    ctx.strokeStyle = '#3a2a10';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - size / 2, y - size / 2, size, size);
+    return;
+  }
+
+  ctx.fillStyle = '#e8a800';
+  ctx.fillRect(x - size / 2, y - size / 2, size, size);
+
+  ctx.fillStyle = '#ffd84d';
+  ctx.fillRect(x - size / 2, y - size / 2, size - 4, size - 4);
+
+  ctx.fillStyle = '#e8a800';
+  ctx.fillRect(x - size / 2 + 4, y - size / 2 + 4, size - 8, size - 8);
+
+  ctx.strokeStyle = '#5a3e00';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - size / 2, y - size / 2, size, size);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 20px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('?', x, y + 1);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+
 function drawTree(x, h, s) {
-  // trunk
   ctx.fillStyle = '#6b3a1f';
   ctx.fillRect(x - 7 * s, GROUND - h, 14 * s, h);
 
-  // layers of foliage
   ctx.fillStyle = '#2d6a2d';
   ctx.beginPath();
   ctx.moveTo(x, GROUND - h - 55 * s);
@@ -155,44 +245,83 @@ function drawTree(x, h, s) {
   ctx.fill();
 }
 
-function drawQuestionBlock(x, y) {
-  const size = 36;
+function drawFireballs() {
+  fireballs.forEach(f => {
+    ctx.save();
+    const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 12);
+    grad.addColorStop(0,   '#fff');
+    grad.addColorStop(0.3, '#ffcc00');
+    grad.addColorStop(0.7, '#ff4400');
+    grad.addColorStop(1,   'rgba(255,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
 
-  // main yellow face
-  ctx.fillStyle = '#e8a800';
-  ctx.fillRect(x - size / 2, y - size / 2, size, size);
+function drawPowerBanner() {
+  if (!powerBanner) return;
+  const alpha = Math.min(1, powerBanner.timer / 40);
+  ctx.save();
+  ctx.globalAlpha = alpha;
 
-  // lighter top/left highlight
-  ctx.fillStyle = '#ffd84d';
-  ctx.fillRect(x - size / 2, y - size / 2, size - 4, size - 4);
+  // dark backdrop strip
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, canvas.height / 2 - 90, canvas.width, 100);
 
-  // darker inset face
-  ctx.fillStyle = '#e8a800';
-  ctx.fillRect(x - size / 2 + 4, y - size / 2 + 4, size - 8, size - 8);
-
-  // dark border
-  ctx.strokeStyle = '#5a3e00';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x - size / 2, y - size / 2, size, size);
-
-  // question mark
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 20px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('?', x, y + 1);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
+
+  ctx.font = 'bold 42px monospace';
+  ctx.fillStyle = powerBanner.color;
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 12;
+  ctx.fillText(`${powerBanner.who} GOT: ${powerBanner.power}!`, canvas.width / 2, canvas.height / 2 - 52);
+
+  ctx.font = 'bold 20px monospace';
+  ctx.fillStyle = '#fff';
+  ctx.shadowBlur = 6;
+  ctx.fillText('Press  E  to activate!', canvas.width / 2, canvas.height / 2 - 14);
+
+  ctx.restore();
+}
+
+function drawHUD() {
+  [peach, mario].forEach((p, i) => {
+    const label = p === peach ? 'PEACH' : 'MARIO';
+    const yBase = 28 + i * 30;
+
+    let text = null;
+    let color = '#fff';
+
+    if (p.powerActive) {
+      const secs = Math.ceil(p.powerTimer / 60);
+      text = `${label}: [${POWER_NAMES[p.currentPower]}] ${secs}s`;
+      color = POWER_COLORS[p.currentPower];
+    } else if (p.pendingPower) {
+      text = `${label}: ${POWER_NAMES[p.pendingPower]} ready! (E)`;
+      color = POWER_COLORS[p.pendingPower];
+    }
+
+    if (!text) return;
+
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillText(text, 11, yBase + 1);
+    ctx.fillStyle = color;
+    ctx.fillText(text, 10, yBase);
+  });
 }
 
 function drawGround() {
-  // sky
   ctx.fillStyle = '#5b8dd9';
   ctx.fillRect(0, 0, canvas.width, GROUND);
 
   clouds.forEach(c => drawCloud(c.x, c.y, c.s));
 
-  // ground
   ctx.fillStyle = '#5d8a3c';
   ctx.fillRect(0, GROUND, canvas.width, 12);
   ctx.fillStyle = '#8b5e3c';
@@ -202,17 +331,20 @@ function drawGround() {
 function draw() {
   drawGround();
 
-  drawQuestionBlock(300, 180);
+  questionBlocks.forEach(b => drawQuestionBlock(b.x, b.y + b.bounceOffset, b.used));
   trees.forEach(t => drawTree(t.x, t.h, t.s));
   drawCreatures();
+  drawFireballs();
   drawCharacter(peach, peachSprite);
   drawCharacter(mario, marioSprite);
+  drawPowerBanner();
+  drawHUD();
 
   if (peach.flying) {
     ctx.fillStyle = 'rgba(255,255,100,0.85)';
     ctx.font = 'bold 18px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('✈ FLYING MODE', canvas.width / 2, 20);
+    ctx.fillText('FLYING MODE', canvas.width / 2, 20);
     ctx.textAlign = 'left';
   }
 }

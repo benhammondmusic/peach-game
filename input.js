@@ -13,9 +13,23 @@ document.addEventListener('keydown', e => {
     activePlayer.kickTimer = 25;
   }
 
-  if (e.key === ' ' && !activePlayer.jumping) {
-    activePlayer.vy = -12;
-    activePlayer.jumping = true;
+  if (e.key === ' ') {
+    if (!activePlayer.jumping) {
+      const isBounce = activePlayer.powerActive && activePlayer.currentPower === 'bounce';
+      activePlayer.vy = isBounce ? -28 : -16;
+      activePlayer.jumping = true;
+    } else if (
+      activePlayer.powerActive &&
+      activePlayer.currentPower === 'ghost' &&
+      !activePlayer.doubleJumped
+    ) {
+      activePlayer.vy = -14;
+      activePlayer.doubleJumped = true;
+    }
+  }
+
+  if (e.key === 'e' || e.key === 'E') {
+    if (activePlayer.pendingPower) activatePower(activePlayer);
   }
 
   if (e.key === 'f' || e.key === 'F') {

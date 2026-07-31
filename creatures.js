@@ -1,7 +1,10 @@
 const birds = [
-  { x: 60,  y: GROUND - 210, flapAngle: 0, flapSpeed: 0 },
-  { x: 148, y: GROUND - 180, flapAngle: 1, flapSpeed: 0 },
-  { x: 474, y: GROUND - 230, flapAngle: 2, flapSpeed: 0 },
+  { x: 100,  y: GROUND - 310, flapAngle: 0,   flapSpeed: 0 },
+  { x: 300,  y: GROUND - 270, flapAngle: 1,   flapSpeed: 0 },
+  { x: 550,  y: GROUND - 330, flapAngle: 2,   flapSpeed: 0 },
+  { x: 760,  y: GROUND - 290, flapAngle: 0.5, flapSpeed: 0 },
+  { x: 960,  y: GROUND - 310, flapAngle: 1.5, flapSpeed: 0 },
+  { x: 1120, y: GROUND - 280, flapAngle: 0,   flapSpeed: 0 },
 ];
 
 function updateBirds() {
@@ -64,16 +67,16 @@ function drawBird(x, y, flapAngle) {
 }
 
 const butterfly = {
-  x: 150,
-  y: 80,
+  x: 300,
+  y: 160,
   angle: 0,
   flapAngle: 0,
-  dx: 0.6,
+  dx: 0.7,
   dy: 0.3
 };
 
 const bunny = {
-  x: 500,
+  x: 900,
   y: GROUND,
   hopAngle: 0,
   dir: -1
@@ -83,7 +86,7 @@ function updateCreatures() {
   updateBirds();
   // butterfly drifts in a gentle wave
   butterfly.x += butterfly.dx;
-  butterfly.y = 90 + Math.sin(butterfly.angle) * 30;
+  butterfly.y = 180 + Math.sin(butterfly.angle) * 50;
   butterfly.angle += 0.02;
   butterfly.flapAngle += 0.18;
   if (butterfly.x > canvas.width + 40) butterfly.x = -40;
