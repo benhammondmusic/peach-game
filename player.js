@@ -47,6 +47,7 @@ const peach = {
   currentPower: null,
   powerActive: false,
   powerTimer: 0,
+  damageTimer: 0,
 };
 
 const mario = {
@@ -72,6 +73,7 @@ const mario = {
   currentPower: null,
   powerActive: false,
   powerTimer: 0,
+  damageTimer: 0,
 };
 
 const peachLines = [
@@ -160,6 +162,7 @@ function resetGame() {
     p.currentPower = null;
     p.powerTimer = 0;
     p.rotation = 0;
+    p.damageTimer = 0;
   });
   peach.x = PEACH_DEFAULTS.x; peach.y = PEACH_DEFAULTS.y;
   peach.drawW = PEACH_DEFAULTS.drawW; peach.drawH = PEACH_DEFAULTS.drawH;
@@ -180,6 +183,7 @@ function updatePowers() {
       p.powerTimer--;
       if (p.powerTimer === 0) expirePower(p);
     }
+    if (p.damageTimer > 0) p.damageTimer--;
   });
   if (powerBanner) {
     powerBanner.timer--;

@@ -82,6 +82,18 @@ const bunny = {
   dir: -1
 };
 
+const fireDragon = {
+  x: 0,
+  y: 0,
+  active: false,
+  popTimer: 0,
+  angle: 0,
+  vx: 0,
+  health: 10,
+  maxHealth: 10,
+  invulnerable: 0
+};
+
 function updateCreatures() {
   updateBirds();
   // butterfly drifts in a gentle wave
@@ -96,6 +108,35 @@ function updateCreatures() {
   bunny.x += bunny.dir * 0.8;
   if (bunny.x > canvas.width - 20) bunny.dir = -1;
   if (bunny.x < 20) bunny.dir = 1;
+
+  // fire dragon randomly pops out
+  if (!fireDragon.active && Math.random() < 0.003) {
+    fireDragon.active = true;
+    fireDragon.popTimer = 0;
+    fireDragon.x = Math.random() < 0.5 ? -40 : canvas.width + 40;
+    fireDragon.y = 350 + Math.random() * 120;
+    fireDragon.vx = fireDragon.x < canvas.width / 2 ? 3 : -3;
+    fireDragon.angle = 0;
+    fireDragon.health = fireDragon.maxHealth;
+    fireDragon.invulnerable = 0;
+  }
+
+  if (fireDragon.active) {
+    fireDragon.popTimer++;
+    fireDragon.x += fireDragon.vx;
+    fireDragon.angle += 0.15;
+    fireDragon.y += Math.sin(fireDragon.popTimer * 0.05) * 0.5;
+    if (fireDragon.invulnerable > 0) fireDragon.invulnerable--;
+
+    checkDragonCollisions();
+
+    if (fireDragon.health <= 0) {
+      fireDragon.active = false;
+    }
+    if (fireDragon.x < -80 || fireDragon.x > canvas.width + 80) {
+      fireDragon.active = false;
+    }
+  }
 }
 
 function drawButterfly(x, y) {
@@ -184,8 +225,171 @@ function drawBunny(x, y) {
   ctx.restore();
 }
 
+function checkDragonCollisions() {
+  if (!fireDragon.active) return;
+
+  // Check fireball hits on dragon
+  if (fireDragon.invulnerable <= 0) {
+    for (let i = fireballs.length - 1; i >= 0; i--) {
+      const f = fireballs[i];
+      const dx = f.x - fireDragon.x;
+      const dy = f.y - fireDragon.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (dist < 35) {
+        fireDragon.health--;
+        fireDragon.invulnerable = 10;
+        fireballs.splice(i, 1);
+      }
+    }
+  }
+
+  // Check dragon hits on players
+  [peach, mario].forEach(p => {
+    const dx = p.x - fireDragon.x;
+    const dy = p.y - fireDragon.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (dist < 50 && p.damageTimer === 0) {
+      p.damageTimer = 30;
+      p.vy = -15;
+      p.vx = p.x < fireDragon.x ? -10 : 10;
+    }
+  });
+}
+
+function drawFireDragon(x, y, popTimer, angle, health, maxHealth, invuln) {
+  const popScale = Math.min(1, popTimer / 10);
+  const bob = Math.sin(angle) * 5;
+  const flash = invuln > 0 && invuln % 4 < 2 ? 0.5 : 1;
+  const wingFlap = Math.sin(angle * 2);
+
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.scale(popScale, popScale);
+  ctx.globalAlpha = flash;
+
+  // tail (wavy)
+  ctx.strokeStyle = '#d32f2f';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-28, 0);
+  ctx.quadraticCurveTo(-45, -12 + Math.sin(angle) * 8, -55, -5);
+  ctx.stroke();
+
+  // body (larger)
+  ctx.fillStyle = '#d32f2f';
+  ctx.beginPath();
+  ctx.ellipse(-5, 0, 25, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // chest
+  ctx.fillStyle = '#ff6f00';
+  ctx.beginPath();
+  ctx.ellipse(-8, 0, 16, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // wings (more prominent)
+  ctx.fillStyle = '#ff6f00';
+  ctx.globalAlpha = flash * 0.65;
+  const wing1Y = -14 + wingFlap * 6;
+  const wing2Y = 14 - wingFlap * 6;
+  ctx.beginPath();
+  ctx.ellipse(-10, wing1Y, 22, 14, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-10, wing2Y, 22, 14, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = flash;
+
+  // neck
+  ctx.fillStyle = '#cc2222';
+  ctx.beginPath();
+  ctx.ellipse(8, -3, 10, 12, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // head (larger, more dragon-like)
+  ctx.fillStyle = '#f44336';
+  ctx.beginPath();
+  ctx.ellipse(22, -8, 14, 12, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // snout
+  ctx.fillStyle = '#d32f2f';
+  ctx.beginPath();
+  ctx.ellipse(34, -6, 10, 9, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // horns (longer, more pronounced)
+  ctx.strokeStyle = '#ff8c00';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(20, -18);
+  ctx.lineTo(16, -32);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(28, -20);
+  ctx.lineTo(32, -35);
+  ctx.stroke();
+
+  // nostrils
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(31, -4, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(37, -4, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // eye
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(26, -10, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f44336';
+  ctx.beginPath();
+  ctx.arc(28, -10, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(28, -10, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // fire breath (more dramatic)
+  ctx.globalAlpha = flash * 0.8;
+  ctx.fillStyle = 'rgba(255, 100, 0, 0.9)';
+  ctx.beginPath();
+  ctx.ellipse(44, -8, 16, 11, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 200, 0, 0.7)';
+  ctx.beginPath();
+  ctx.ellipse(54, -6, 10, 8, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 0, 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(62, -4, 6, 5, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // health bar above dragon
+  ctx.globalAlpha = 1;
+  const barW = 50;
+  const barH = 5;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(x - barW / 2, y - 60, barW, barH);
+  const healthPct = health / maxHealth;
+  ctx.fillStyle = healthPct > 0.5 ? '#4caf50' : healthPct > 0.25 ? '#ff9800' : '#f44336';
+  ctx.fillRect(x - barW / 2, y - 60, barW * healthPct, barH);
+}
+
 function drawCreatures() {
   birds.forEach(b => drawBird(b.x, b.y, b.flapAngle));
   drawButterfly(butterfly.x, butterfly.y);
   drawBunny(bunny.x, bunny.y);
+  if (fireDragon.active) {
+    drawFireDragon(fireDragon.x, fireDragon.y, fireDragon.popTimer, fireDragon.angle, fireDragon.health, fireDragon.maxHealth, fireDragon.invulnerable);
+  }
 }
