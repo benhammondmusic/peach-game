@@ -91,8 +91,47 @@ const fireDragon = {
   vx: 0,
   health: 10,
   maxHealth: 10,
-  invulnerable: 0
+  invulnerable: 0,
+  fireTimer: 0
 };
+
+const dragonFire = [];
+
+function isFireproof(p) {
+  return knightGuard.timer > 0 ||
+    (p.powerActive && (p.currentPower === 'star' || p.currentPower === 'ghost'));
+}
+
+function breatheFire() {
+  const target = activePlayer;
+  const dx = target.x - fireDragon.x;
+  const dy = target.y - fireDragon.y;
+  const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+  const speed = 3.5 + currentSceneIndex * 0.3;
+  dragonFire.push({ x: fireDragon.x, y: fireDragon.y, vx: dx / dist * speed, vy: dy / dist * speed, age: 0 });
+}
+
+function updateDragonFire() {
+  for (let i = dragonFire.length - 1; i >= 0; i--) {
+    const f = dragonFire[i];
+    f.x += f.vx;
+    f.y += f.vy;
+    f.age++;
+    if (f.y > GROUND || f.x < -40 || f.x > canvas.width + 40 || f.age > 240) {
+      dragonFire.splice(i, 1);
+      continue;
+    }
+    // only the character you're controlling can get blasted
+    const p = activePlayer;
+    const dx = p.x - f.x;
+    const dy = p.y - f.y;
+    if (Math.sqrt(dx * dx + dy * dy) < p.drawW / 3 && p.damageTimer === 0 && !isFireproof(p)) {
+      dragonFire.splice(i, 1);
+      loseHeart(p);
+      return;
+    }
+  }
+}
 
 function updateCreatures() {
   updateBirds();
@@ -109,16 +148,33 @@ function updateCreatures() {
   if (bunny.x > canvas.width - 20) bunny.dir = -1;
   if (bunny.x < 20) bunny.dir = 1;
 
-  // fire dragon randomly pops out
-  if (!fireDragon.active && Math.random() < 0.003) {
+  updateDragonFire();
+
+  // fire dragon randomly pops out, more often the closer you get to the castle
+  const scene = SCENES[currentSceneIndex];
+  const spawnChance = scene.interior ? 0.002 : 0.002 + currentSceneIndex * 0.001;
+  const calm = victory || monster.active || scene.forest || (scene.castle && castleReached);
+
+  // fire rains from the castle ceiling
+  if (scene.interior && !calm && Math.random() < scene.fireRain) {
+    const x = LAVA_L + 40 + Math.random() * (LAVA_R - LAVA_L - 80);
+    dragonFire.push({ x, y: -10, vx: 0, vy: scene.fireSpeed, age: 0, shadow: scene.fireStyle });
+  }
+
+  if (scene.forest && monster.active && Math.random() < scene.fireRain) {
+    dragonFire.push({ x: 40 + Math.random() * (canvas.width - 80), y: -10, vx: 0, vy: scene.fireSpeed, age: 0, shadow: 'mushroom' });
+  }
+
+  if (!fireDragon.active && !calm && sceneTransition.timer === 0 && Math.random() < spawnChance) {
     fireDragon.active = true;
     fireDragon.popTimer = 0;
     fireDragon.x = Math.random() < 0.5 ? -40 : canvas.width + 40;
-    fireDragon.y = 350 + Math.random() * 120;
+    fireDragon.y = 150 + Math.random() * 120;
     fireDragon.vx = fireDragon.x < canvas.width / 2 ? 3 : -3;
     fireDragon.angle = 0;
     fireDragon.health = fireDragon.maxHealth;
     fireDragon.invulnerable = 0;
+    fireDragon.fireTimer = 50;
   }
 
   if (fireDragon.active) {
@@ -127,6 +183,12 @@ function updateCreatures() {
     fireDragon.angle += 0.15;
     fireDragon.y += Math.sin(fireDragon.popTimer * 0.05) * 0.5;
     if (fireDragon.invulnerable > 0) fireDragon.invulnerable--;
+
+    const onScreen = fireDragon.x > 0 && fireDragon.x < canvas.width;
+    if (onScreen && !scene.interior && --fireDragon.fireTimer <= 0) {
+      breatheFire();
+      fireDragon.fireTimer = Math.max(80, 130 - currentSceneIndex * 10);
+    }
 
     checkDragonCollisions();
 
@@ -244,18 +306,13 @@ function checkDragonCollisions() {
     }
   }
 
-  // Check dragon hits on players
-  [peach, mario].forEach(p => {
-    const dx = p.x - fireDragon.x;
-    const dy = p.y - fireDragon.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < 50 && p.damageTimer === 0) {
-      p.damageTimer = 30;
-      p.vy = -15;
-      p.vx = p.x < fireDragon.x ? -10 : 10;
-    }
-  });
+  // Check dragon hits on the player you're controlling
+  const p = activePlayer;
+  const dx = p.x - fireDragon.x;
+  const dy = p.y - fireDragon.y;
+  if (Math.sqrt(dx * dx + dy * dy) < 40 && p.damageTimer === 0 && !isFireproof(p)) {
+    loseHeart(p);
+  }
 }
 
 function drawFireDragon(x, y, popTimer, angle, health, maxHealth, invuln) {
@@ -392,4 +449,42 @@ function drawCreatures() {
   if (fireDragon.active) {
     drawFireDragon(fireDragon.x, fireDragon.y, fireDragon.popTimer, fireDragon.angle, fireDragon.health, fireDragon.maxHealth, fireDragon.invulnerable);
   }
+  drawDragonFire();
+}
+
+function drawFlyingMushroom(f) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.rotate(f.age * 0.15);
+  ctx.fillStyle = '#f5ecd0';
+  ctx.fillRect(-5, -2, 10, 14);
+  ctx.fillStyle = '#e03030';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 16, 12, 0, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(-6, -7, 3, 0, Math.PI * 2);
+  ctx.arc(6, -9, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawDragonFire() {
+  dragonFire.forEach(f => {
+    if (f.shadow === 'mushroom') return drawFlyingMushroom(f);
+    const flicker = 16 + Math.sin(f.age * 0.6) * 3;
+    const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, flicker);
+    const colors = f.shadow === 'shadow'
+      ? ['#f0d0ff', '#b040ff', '#4a0a80', 'rgba(30,0,60,0)']
+      : ['#fff6c0', '#ff9900', '#dd2200', 'rgba(120,0,0,0)'];
+    grad.addColorStop(0,    colors[0]);
+    grad.addColorStop(0.35, colors[1]);
+    grad.addColorStop(0.75, colors[2]);
+    grad.addColorStop(1,    colors[3]);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, flicker, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }

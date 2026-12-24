@@ -1,6 +1,28 @@
 const keys = {};
 
 document.addEventListener('keydown', e => {
+  if (petPicker.open) {
+    e.preventDefault();
+    petPickerKey(e.key);
+    return;
+  }
+  if (butlerNote.open) {
+    e.preventDefault();
+    butlerKey(e.key);
+    return;
+  }
+  if ((e.key === 'b' || e.key === 'B') && butlers.length) {
+    openButlerNote();
+    return;
+  }
+  if (e.key === 'k' || e.key === 'K') {
+    kissBoyfriend();
+    return;
+  }
+  if (e.key === 'p' || e.key === 'P') {
+    petAlbum.open = !petAlbum.open;
+    return;
+  }
   keys[e.key] = true;
 
   if (e.key === 'Tab') {
@@ -57,6 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const scaleY = canvas.height / rect.height;
     const cx = (e.clientX - rect.left) * scaleX;
     const cy = (e.clientY - rect.top)  * scaleY;
+    if (petPicker.open) {
+      petPickerClick(cx, cy);
+      return;
+    }
     if (cx >= RESET_BTN.x - RESET_BTN.w / 2 && cx <= RESET_BTN.x + RESET_BTN.w / 2 &&
         cy >= RESET_BTN.y - RESET_BTN.h / 2 && cy <= RESET_BTN.y + RESET_BTN.h / 2) {
       resetGame();
